@@ -529,3 +529,40 @@ dialog.sheet[open] { animation: sheetup 0.22s ease-out; }
   .scalekey { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
+
+/* ------------------------------------------------ Design A motion: paper placed by hand. Smooth travel, sharp landings. */
+html, body { overflow-x: clip; } body { position: relative; }
+.verdict { position: relative; z-index: 2; }
+.a-stamp { transform-box: view-box; transform-origin: 278px 56px; }
+.pass--unpaid .a-stamp { rotate: 20deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero .cutout, .scraphead .s1 { animation: a-slap 0.34s linear both; }
+  .home-hero .w1 { animation: a-slap 0.34s linear 0.08s both; }
+  .home-hero .w2 { will-change: transform; animation: a-slap 0.34s linear 0.2s both, a-peel 5s linear 1.4s infinite; }
+  .home-hero .v2 { animation: a-slap 0.3s linear 0.34s both; }
+  .home-hero .st-star { will-change: transform; animation: a-slap 0.3s linear 0.42s both, a-hop 5s linear 1.4s infinite; }
+  .scraphead .s2 { animation: a-slap 0.34s linear 0.14s both; }
+  .stack .card, .view--home .banner { animation: a-deal 0.46s linear var(--ad, 0.2s) both; }
+  .stack .card:nth-child(2) { --ad: 0.27s; } .stack .card:nth-child(3) { --ad: 0.34s; } .stack .card:nth-child(4) { --ad: 0.41s; } .view--home .banner { --ad: 0.48s; }
+  .bar > i { transform-origin: 0 50%; animation: a-strip 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both; }
+  #fee-result-view .verdict { animation: a-slap 0.34s linear both; }
+  #fee-result-view .tilt { will-change: transform; animation: a-slide 0.46s linear 0.24s both, a-shake 0.36s linear 0.92s; }
+  #fee-result-view .a-stamp { animation: a-stamp 0.36s linear 0.72s both; }
+  #fee-result-view .passwrap .sticker { animation: a-slap 0.3s linear 1.06s both; }
+  #fee-result-view .ledger { animation: a-up 0.4s linear 1.02s both; }
+  .month { animation: a-up 0.4s linear 0.12s both; }
+  .folder.is-pulled { animation: a-pull 0.48s linear; }
+  .cover { animation: a-slap 0.34s linear both; }
+  [data-view="report"] .sheet { animation: a-up 0.4s linear 0.2s both; }
+}
+.month:has(.is-pulled) { animation: none; }
+@keyframes a-slap { 0% { opacity: 0; scale: 1.55; rotate: -10deg; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 45% { opacity: 1; } 58% { scale: 0.95; rotate: 1.6deg; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
+@keyframes a-deal { 0% { opacity: 0; translate: 300px 24px; rotate: 7deg; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); } 12% { opacity: 1; } 72% { translate: -7px 3px; rotate: -0.7deg; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); } 100% { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes a-up { 0% { opacity: 0; translate: 0 46px; rotate: 1.6deg; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); } 30% { opacity: 1; } 100% { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes a-strip { from { scale: 0 1; } }
+@keyframes a-slide { 0% { opacity: 0; translate: 0 -200px; rotate: -3deg; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); } 1% { opacity: 1; } 74% { translate: 0 6px; rotate: 0.6deg; } 100% { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes a-shake { 0%, 100% { translate: 0 0; rotate: 0deg; } 14% { translate: 0 8px; rotate: 1.5deg; } 36% { translate: -3px -2px; rotate: -1deg; } 58% { translate: 2px 1px; rotate: 0.6deg; } 80% { translate: -1px 0; rotate: -0.2deg; } }
+@keyframes a-stamp { 0% { opacity: 0; scale: 2.7; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 40% { opacity: 1; } 60% { scale: 0.88; } 82% { scale: 1.04; } 100% { opacity: 1; scale: 1; } }
+@keyframes a-pull { 0% { translate: 0 -70px; rotate: -2deg; animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); } 36% { translate: 10px -124px; rotate: 3deg; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 74% { translate: 0 6px; rotate: -0.6deg; } 100% { translate: 0 0; rotate: 0deg; } }
+@keyframes a-peel { 0%, 44% { translate: 0 0; rotate: 0deg; scale: 1; animation-timing-function: cubic-bezier(0.3, 0.9, 0.4, 1); } 50% { translate: 7px -28px; rotate: 7deg; scale: 1.14; animation-timing-function: ease-in-out; } 56% { translate: 8px -31px; rotate: 8deg; scale: 1.15; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 59% { translate: 0 3px; rotate: -1.6deg; scale: 0.95; } 63%, 100% { translate: 0 0; rotate: 0deg; scale: 1; } }
+@keyframes a-hop { 0%, 59% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.2, 0.8, 0.5, 1); } 63% { translate: 0 -20px; rotate: 40deg; } 67.5% { translate: 0 2px; rotate: 74deg; } 70%, 100% { translate: 0 0; rotate: 72deg; } }

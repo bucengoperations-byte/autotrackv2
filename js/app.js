@@ -20,6 +20,23 @@
   var DEPT_CODE = { Chemical: 'CHE', Civil: 'CE', Electrical: 'EE', Geodetic: 'GE', Mechanical: 'ME', Mining: 'EM' };
   var FOLDER_COLORS = ['f-lime', 'f-cobalt', 'f-cream', 'f-pink'];
 
+  /* The entry year decides the shape: 2024 onward is 2026-01-12345 (11 digits), 2023 and earlier is
+     2022-0001-12345 (13). Dashes go in once the number is complete; typed dashes are left alone. */
+  function sidLen(d) { return Number(d.slice(0, 4)) >= 2024 ? 11 : 13; }
+  function groupSid(d) { var mid = d.length === 13 ? 8 : 6; return d.slice(0, 4) + '-' + d.slice(4, mid) + '-' + d.slice(mid); }
+  function dashSid(el) {
+    var v = el.value.replace(/[‐-―]/g, '-'), was = el._sid || '', d = v.replace(/-/g, '');
+    var ours = v.indexOf('-') < 0 || (el._auto && v.indexOf(was) === 0);
+    var atEnd = el.selectionStart === null || el.selectionStart === el.value.length;
+    if (ours && atEnd && v.length > was.length && /^\d+$/.test(d) && (d.length === sidLen(d) || d.length === 13)) {
+      v = groupSid(d); el._auto = true;
+    } else if (!ours || !v) el._auto = false;
+    if (v !== el.value) el.value = v;
+    el._sid = v;
+  }
+
+  function tidySid(v) { v = String(v).replace(/[‐-―]/g, '-').replace(/\s+/g, '').toUpperCase(); return /^(\d{11}|\d{13})$/.test(v) ? groupSid(v) : v; }
+
   function peso(n, whole) {
     if (!has(n)) return '—';
     var cents = Math.round(Number(n) * 100) % 100 !== 0;
@@ -197,7 +214,7 @@
   /* ------------------------------------------------------------ MY FEE */
   var form = byId('lookup'), sidEl = byId('sid'), lnEl = byId('lname'), btn = byId('lookup-btn'), errBox = byId('lookup-err');
   var ID_RE = /^\d{4}-(?:[A-Z]{2,5}-|\d{2,4}-)?\d{4,6}$/;
-  var SID_HELP = 'Format: 2026-01-12345. Dashes are added for you.';
+  var SID_HELP = 'Like 2026-01-12345 or 2022-0001-12345. Dashes are added for you.';
 
   function renderFeeLines(lines) {
     var go = function (ls) {
@@ -234,15 +251,13 @@
     errBox.hidden = false;
   }
   sidEl.addEventListener('input', function () {
-    var v = sidEl.value.replace(/[‐-―]/g, '-');
-    if (/^\d{11}$/.test(v)) v = v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6);
-    if (v !== sidEl.value) sidEl.value = v;
+    dashSid(sidEl);
     if (sidEl.hasAttribute('aria-invalid')) fieldErr(sidEl, 'sid-help', '', SID_HELP);
   });
   lnEl.addEventListener('input', function () { if (lnEl.hasAttribute('aria-invalid')) fieldErr(lnEl, 'lname-help', ''); });
 
   var ERRORS = {
-    bad_input: 'Check your Student No. It needs its dashes, like 2026-01-12345.',
+    bad_input: 'Check your Student No. It needs its dashes, like 2026-01-12345 or 2022-0001-12345.',
     too_many: 'Too many tries for this Student No. Wait 10 minutes, then try again.',
     busy: 'AutoTrack is busy right now. Try again in a minute.',
     not_configured: 'AutoTrack isn’t connected to the council records yet.',
@@ -257,11 +272,11 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var sid = sidEl.value.replace(/\s+/g, '').toUpperCase(), ln = lnEl.value.trim();
+    var sid = tidySid(sidEl.value), ln = lnEl.value.trim();
     var bad = false;
     formErr('');
     if (!sid) { fieldErr(sidEl, 'sid-help', 'Enter your Student No.'); bad = true; }
-    else if (!ID_RE.test(sid)) { fieldErr(sidEl, 'sid-help', 'Include the dashes, like 2026-01-12345.'); bad = true; }
+    else if (!ID_RE.test(sid)) { fieldErr(sidEl, 'sid-help', 'Include the dashes, like 2026-01-12345 or 2022-0001-12345.'); bad = true; }
     else fieldErr(sidEl, 'sid-help', '', SID_HELP);
     if (!ln) { fieldErr(lnEl, 'lname-help', 'Enter your last name as registered.'); bad = true; }
     else fieldErr(lnEl, 'lname-help', '');
@@ -485,7 +500,7 @@
       tab.setAttribute('aria-label', 'Bring forward: ' + x.event);
       tab.addEventListener('click', function () {
         recState.front[m.key] = x.no;
-        var fresh = monthStack(m, items, color);
+        var fresh = monthStack(m, items, color); $('.folder:last-child', fresh).classList.add('is-pulled');
         g.parentNode.replaceChild(fresh, g);
         var t = $('.folder:last-child .folder__body h3', fresh); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); }
       });
@@ -642,9 +657,7 @@
   }
   $$('[data-concern]').forEach(function (a) { a.addEventListener('click', function (ev) { if (!concernsOn()) return; ev.preventDefault(); openConcern({}, a); }); });
   byId('c-sid').addEventListener('input', function () {
-    var v = this.value.replace(/[‐-―]/g, '-');
-    if (/^\d{11}$/.test(v)) v = v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6);
-    if (v !== this.value) this.value = v;
+    dashSid(this);
     markInvalid(this, false); setErr(cform, 'sid', ''); renderYears(true);
   });
   $$('input[name=issue]', cform).forEach(function (r) { r.addEventListener('change', function () { payboxSync(); markInvalid(byId('c-issue'), false); setErr(cform, 'issue', ''); }); });
@@ -701,7 +714,7 @@
     return {
       issue: (cform.issue && cform.issue.value) || '',
       years: $$('#c-years input:checked').map(function (i) { return i.value; }),
-      sid: byId('c-sid').value.replace(/\s+/g, '').toUpperCase(),
+      sid: tidySid(byId('c-sid').value),
       name: byId('c-name').value.trim(),
       email: byId('c-email').value.trim(),
       mode: (cform.mode && cform.mode.value) || '',
@@ -712,7 +725,7 @@
     };
   }
   var C_MSG = {
-    issue: 'Pick what went wrong.', sid: 'Include the dashes, like 2026-01-12345.', years: 'Pick at least one school year.',
+    issue: 'Pick what went wrong.', sid: 'Include the dashes, like 2026-01-12345 or 2022-0001-12345.', years: 'Pick at least one school year.',
     name: 'Enter your first and last name.', email: 'Enter an email the treasurer can reply to.', datePaid: 'Pick a date that isn’t in the future.',
     consent: 'Tick this so the treasurer may use your details.', attachment: 'That file couldn’t be sent. Try a smaller photo, or remove it.', mode: 'Pick Online or Onsite.'
   };
