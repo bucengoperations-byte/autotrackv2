@@ -86,7 +86,7 @@
       </a>
       <ul class="uplist" id="uplist" aria-label="More updates" hidden></ul>
 
-      <p class="foot">From BUCENG-CSC payment and financial records. We never show names or full Student Nos. Questions? <a class="js-contact" href="#/fee">Email the council</a>.</p>
+      <p class="foot">From BUCENG-CSC payment and financial records. We never show names or full Student Nos. Questions? <a class="js-contact" href="#/fee">Email the council</a>.<span class="js-rate-wrap" hidden> · <a href="#/" data-open-eval>Rate AutoTrack</a></span></p>
     </section>
 
     <!-- ============================================================ MY FEE -->
@@ -160,16 +160,22 @@
           <div class="col">
             <section class="card c-cream ledger" aria-label="Details">
               <div id="r-rows"></div>
-              <a class="helplink js-contact" id="r-help" href="#/fee" hidden><span id="r-help-txt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              <a class="helplink" id="r-help" href="#/fee" hidden><span id="r-help-txt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             </section>
             <div class="actions">
               <button class="btn btn--ghost" type="button" id="again">Check another</button>
               <a class="btn btn--cobalt" href="#/fund">Where fees go <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             </div>
+            <section class="invite" id="eval-invite" aria-labelledby="inv-h" hidden>
+              <span class="sticker st-star" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 3 L62 35 L97 37 L69 58 L80 95 L50 73 L19 93 L31 57 L3 36 L38 34 Z"/></svg></span>
+              <span class="txt"><b id="inv-h">How was AutoTrack?</b><span>1 minute, anonymous. Helps the council improve it.</span></span>
+              <button class="btn btn--lime" type="button" data-open-eval>Rate it</button>
+              <button class="iconbtn" type="button" id="invite-x" aria-label="Not now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </section>
           </div>
         </div>
       </div>
-      <p class="foot">Lookups are limited to protect privacy: a few tries per Student No. every 10 minutes. Questions? <a class="js-contact" href="#/fee">Email the council</a>.</p>
+      <p class="foot">Lookups are limited to protect privacy: a few tries per Student No. every 10 minutes. Wrong status? <a href="#/fee" class="js-concern" data-concern>Report a wrong record</a>. Questions? <a class="js-contact" href="#/fee">Email the council</a>.<span class="js-rate-wrap" hidden> · <a href="#/fee" data-open-eval>Rate AutoTrack</a></span></p>
     </section>
 
     <!-- ============================================================ FUND -->
@@ -222,7 +228,7 @@
           </section>
         </div>
       </div>
-      <p class="foot" id="fund-foot">From the BUCENG-CSC Financial Report and fee list.</p>
+      <p class="foot"><span id="fund-foot">From the BUCENG-CSC Financial Report and fee list.</span><span class="js-rate-wrap" hidden> <a href="#/fund" data-open-eval>Rate AutoTrack</a></span></p>
     </section>
 
     <!-- ============================================================ RECEIPTS -->
@@ -243,7 +249,7 @@
         <div class="months" id="months"></div>
         <div class="notice" id="r-empty" hidden><p id="r-empty-txt">No liquidation reports are published yet.</p><button class="btn btn--lime" type="button" id="r-reset" hidden>Show all reports</button></div>
       </div>
-      <p class="foot">Only reports the treasurer has published appear here. Drafts stay private.</p>
+      <p class="foot">Only reports the treasurer has published appear here. Drafts stay private.<span class="js-rate-wrap" hidden> <a href="#/receipts" data-open-eval>Rate AutoTrack</a></span></p>
     </section>
 
     <!-- ============================================================ REPORT DETAIL -->
@@ -294,6 +300,157 @@
   <a href="#/fund" data-route="fund"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M3 10h18 M16 14.5h2"/></svg></span>Fund</a>
   <a href="#/receipts" data-route="receipts"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Receipts</a>
 </nav>
+
+
+<!-- ============================================================ REPORT A WRONG RECORD -->
+<dialog class="sheet" id="concern" aria-labelledby="c-title">
+  <div class="sheet__in">
+    <span class="handle" aria-hidden="true"></span>
+    <div class="sheet__head">
+      <h2 class="sheethead" id="c-title"><span class="s1 scrap scrap--pink">MALI ANG</span><span class="s2 shadow-ink"><span class="scrap scrap--b scrap--paper">RECORD?</span></span><span class="sr"> Report a wrong fee record</span></h2>
+      <button class="iconbtn iconbtn--ink" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <form id="cform" novalidate>
+      <p class="lead">Tell the CSC treasurer what's wrong. They'll check it against the receipts and reply to your school email.</p>
+
+      <fieldset class="group" id="c-issue">
+        <legend>What's wrong? <span class="req">*</span></legend>
+        <label class="choice"><input type="radio" name="issue" value="paid"><span>I paid, but it says not paid</span></label>
+        <label class="choice"><input type="radio" name="issue" value="missing"><span>My record is missing</span></label>
+        <label class="choice"><input type="radio" name="issue" value="wrong"><span>Wrong department or payment mode</span></label>
+        <label class="choice"><input type="radio" name="issue" value="other"><span>Something else</span></label>
+        <span class="ferr" data-err="issue"></span>
+      </fieldset>
+
+      <div class="field">
+        <label for="c-sid">Student No. <span class="req">*</span></label>
+        <input id="c-sid" inputmode="numeric" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="2026-01-12345" aria-describedby="c-sid-help">
+        <span class="fhelp" id="c-sid-help" data-err="sid">Check it's yours.</span>
+      </div>
+
+      <fieldset class="group">
+        <legend>Which school year? <span class="req">*</span> <span class="opt">Pick all that apply</span></legend>
+        <div class="yeargrid" id="c-years"></div>
+        <span class="fhelp" id="c-years-help" data-err="years"></span>
+      </fieldset>
+
+      <div class="field">
+        <label for="c-name">Full name <span class="req">*</span></label>
+        <input id="c-name" autocomplete="name" maxlength="80" placeholder="Juan A. Dela Cruz">
+        <span class="ferr" data-err="name"></span>
+      </div>
+      <div class="field">
+        <label for="c-email">School email, for the reply <span class="req">*</span></label>
+        <input id="c-email" type="email" autocomplete="email" maxlength="120" placeholder="you@bicol-u.edu.ph">
+        <span class="ferr" data-err="email"></span>
+      </div>
+
+      <div class="paybox" id="c-pay" hidden>
+        <b>About your payment</b>
+        <div class="seg" role="radiogroup" aria-label="How you paid">
+          <label><input type="radio" name="mode" value="online"><span>Online</span></label>
+          <label><input type="radio" name="mode" value="onsite"><span>Onsite</span></label>
+        </div>
+        <label for="c-date">Date paid</label>
+        <input id="c-date" type="date">
+        <span class="ferr" data-err="datePaid"></span>
+        <label for="c-ref">OR no. or GCash/bank reference <span class="opt">(optional)</span></label>
+        <input id="c-ref" maxlength="60" placeholder="e.g. OR 041233">
+        <label class="filebtn" for="c-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M5 20h14"/></svg><span id="c-file-label">Attach receipt photo (optional)</span></label>
+        <input id="c-file" class="sr" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf">
+        <span class="fileinfo" id="c-file-info" hidden><span id="c-file-name"></span><button type="button" class="linkbtn" id="c-file-x">Remove</button></span>
+        <span class="fhelp" data-err="attachment">Photo of your receipt or payment screenshot. JPG, PNG or PDF, up to 3 MB. It goes only to the treasurer's email.</span>
+      </div>
+
+      <div class="field">
+        <label for="c-details">Anything else? <span class="opt">(optional)</span></label>
+        <textarea id="c-details" rows="3" maxlength="500" placeholder="e.g. I paid at the booth during the Kickoff."></textarea>
+        <span class="count" id="c-count" aria-live="polite">0/500</span>
+      </div>
+
+      <label class="check" id="c-consent-wrap"><input type="checkbox" id="c-consent"><span>I agree that the CSC treasurer may use these details only to check and fix my fee record. <span class="opt">(Data Privacy Act of 2012)</span></span></label>
+      <span class="ferr" data-err="consent"></span>
+
+      <input class="hp" type="text" name="website" id="c-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="formerr" id="c-err" role="alert" hidden></p>
+      <button class="btn btn--ink btn--big" type="submit" id="c-send"><span>Send to the treasurer</span></button>
+      <p class="fine">Goes only to the CSC treasurer's email. Never shown on the site.</p>
+    </form>
+
+    <div id="c-done" hidden>
+      <div class="donecard">
+        <span class="sticker st-star" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 3 L62 35 L97 37 L69 58 L80 95 L50 73 L19 93 L31 57 L3 36 L38 34 Z"/></svg></span>
+        <span class="pill pill--approved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sent</span>
+        <h3 tabindex="-1" id="c-done-h">SENT NA!</h3>
+        <p>The treasurer has your report. Expect a reply at <b id="c-done-email"></b>.</p>
+      </div>
+      <div class="ledger card c-paper">
+        <div class="li"><span class="k">Reference</span><b class="v num" id="c-done-ref"></b></div>
+        <div class="li"><span class="k">About</span><b class="v" id="c-done-issue"></b></div>
+        <div class="li"><span class="k">School year</span><b class="v" id="c-done-years"></b></div>
+      </div>
+      <p class="lead">Keep the reference number. Once the record is fixed, check your status again on My fee.</p>
+      <button class="btn btn--ink-cream btn--big" type="button" data-close>Done</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============================================================ EVALUATION -->
+<dialog class="sheet" id="evaldlg" aria-labelledby="e-title">
+  <div class="sheet__in">
+    <span class="handle" aria-hidden="true"></span>
+    <div class="sheet__head">
+      <h2 class="sheethead" id="e-title"><span class="s1 scrap scrap--lime">RATE</span><span class="s2 s2--rate shadow-ink"><span class="scrap scrap--b scrap--paper">AUTOTRACK</span></span><span class="sr"> Rate AutoTrack</span></h2>
+      <button class="iconbtn iconbtn--ink" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <form id="eform" novalidate>
+      <p class="lead" id="e-lead">Anonymous: no name, no Student No. Takes about a minute.</p>
+      <fieldset class="group">
+        <legend>Your department <span class="req">*</span></legend>
+        <div class="optgrid optgrid--3" id="e-dept"></div>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Year level <span class="req">*</span></legend>
+        <div class="optgrid optgrid--5" id="e-level"></div>
+        <span class="ferr" data-err="profile"></span>
+      </fieldset>
+      <div class="scalebar"><div class="row"><b>How much do you agree?</b><span class="num" id="e-progress">0 of 6 answered</span></div>
+        <div class="scalekey" aria-hidden="true"><span>1 Strongly disagree</span><span>2 Disagree</span><span>3 Neutral</span><span>4 Agree</span><span>5 Strongly agree</span></div></div>
+      <div id="e-qs"></div>
+      <div class="field">
+        <label for="e-improve">What should we improve? <span class="opt">(optional)</span></label>
+        <textarea id="e-improve" rows="3" maxlength="500" placeholder="e.g. Show my past school years too."></textarea>
+      </div>
+      <div class="field">
+        <label for="e-liked">What did you like? <span class="opt">(optional)</span></label>
+        <textarea id="e-liked" rows="3" maxlength="500" placeholder="e.g. The receipts per month."></textarea>
+      </div>
+      <input class="hp" type="text" name="website" id="e-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="formerr" id="e-err" role="alert" hidden></p>
+      <button class="btn btn--ink btn--big" type="submit" id="e-send"><span>Send my rating</span></button>
+      <p class="fine">Your answers are anonymous and used only to improve AutoTrack and for the council's accomplishment report.</p>
+      <div class="actions">
+        <button class="btn btn--outline-ink" type="button" id="e-later">Maybe later</button>
+        <button class="linkbtn" type="button" id="e-never">Don't ask again</button>
+      </div>
+    </form>
+
+    <div id="e-done" hidden>
+      <div class="donecard">
+        <span class="sticker st-star" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 3 L62 35 L97 37 L69 58 L80 95 L50 73 L19 93 L31 57 L3 36 L38 34 Z"/></svg></span>
+        <h3 tabindex="-1" id="e-done-h">SALAMAT!</h3>
+        <p>Your rating is in. The council reads every comment when planning the next version.</p>
+      </div>
+      <button class="btn btn--ink-cream btn--big" type="button" data-close>Back to AutoTrack</button>
+    </div>
+  </div>
+</dialog>
+
+<template id="tpl-q">
+  <fieldset class="q"><legend><span class="qn"></span><span class="qt"></span></legend><div class="likert" role="radiogroup"></div><span class="ferr"></span></fieldset>
+</template>
 
 <!-- templates: filled with textContent only -->
 <template id="tpl-li"><div class="li"><span class="k"></span><span class="v"></span></div></template>

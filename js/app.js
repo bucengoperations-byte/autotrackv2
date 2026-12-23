@@ -56,10 +56,10 @@
   }
 
   /* ------------------------------------------------------------ API */
-  function api(action, body) {
+  function api(action, body, timeoutMs) {
     if (!CFG.apiUrl || /PASTE_/.test(CFG.apiUrl)) return Promise.reject(new Error('not_configured'));
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 20000);
     var req = body
       ? fetch(CFG.apiUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action }, body)), signal: ctrl && ctrl.signal, credentials: 'omit', cache: 'no-store' })
       : fetch(CFG.apiUrl + (CFG.apiUrl.indexOf('?') < 0 ? '?' : '&') + 'action=' + encodeURIComponent(action), { method: 'GET', redirect: 'follow', signal: ctrl && ctrl.signal, credentials: 'omit' });
@@ -70,7 +70,7 @@
   var fundP = null, fundData = null;
   function getFund(force) {
     if (!fundP || force) {
-      fundP = api('fund').then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || 'bad'); fundData = d; freshness(d); return d; });
+      fundP = api('fund').then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || 'bad'); fundData = d; freshness(d); applyFeatures(); return d; });
       fundP.catch(function (e) { freshness(null, e); fundP = null; });
     }
     return fundP;
@@ -143,6 +143,7 @@
     if (r.name === 'report') withFund('report', function (d) { renderReport(d, decodeURIComponent(r.arg || '')); });
   }
   window.addEventListener('hashchange', function () {
+    cancelEvalTimer();
     route(); window.scrollTo(0, 0);
     var m = byId('main'); if (m) m.focus({ preventScroll: true });
   });
@@ -224,8 +225,11 @@
     errBox.textContent = '';
     if (!msg) { errBox.hidden = true; return; }
     errBox.appendChild(document.createTextNode(msg + ' '));
-    if (withContact && CFG.contactEmail) {
-      var a = document.createElement('a'); a.href = mailto('AutoTrack: my record is missing'); a.textContent = 'Message the council'; errBox.appendChild(a);
+    if (withContact && (concernsOn() || CFG.contactEmail)) {
+      var a = document.createElement('a'); a.href = concernsOn() ? '#/fee' : mailto('AutoTrack: my record is missing');
+      a.textContent = concernsOn() ? 'Report a wrong record' : 'Message the council';
+      if (concernsOn()) a.addEventListener('click', function (ev) { ev.preventDefault(); openConcern({ sid: sidEl.value.trim(), issue: 'missing' }, a); });
+      errBox.appendChild(a);
     }
     errBox.hidden = false;
   }
@@ -315,7 +319,8 @@
       var row = clone('tpl-li'); $('.k', row).textContent = kv[0]; $('.v', row).textContent = kv[1]; rows.appendChild(row);
     });
     var help = byId('r-help');
-    if (V.help) { text('r-help-txt', V.help); help.setAttribute('href', mailto('AutoTrack: fee status (' + r.masked + ')')); help.setAttribute('data-subject', '1'); help.hidden = false; }
+    lastLookup = { sid: sidEl.value.replace(/\s+/g, '').toUpperCase(), ay: r.ay, status: r.status };
+    if (V.help) { text('r-help-txt', V.help); help.setAttribute('href', concernsOn() ? '#/fee' : mailto('AutoTrack: fee status (' + r.masked + ')')); help.hidden = false; }
     else help.hidden = true;
 
     renderFeeLines(r.fee);
@@ -323,9 +328,16 @@
     sidEl.value = ''; lnEl.value = '';           // nothing personal lingers in the form
     window.scrollTo(0, 0);
     byId('v-title').focus({ preventScroll: true });
+    afterResult();
   }
   byId('again').addEventListener('click', function () {
+    cancelEvalTimer();
     byId('fee-result-view').hidden = true; byId('fee-form-view').hidden = false; formErr(''); sidEl.focus();
+  });
+  byId('r-help').addEventListener('click', function (ev) {
+    if (!concernsOn()) return;                       // falls back to the email link
+    ev.preventDefault();
+    openConcern({ sid: lastLookup.sid, issue: lastLookup.status === 'unpaid' ? 'paid' : 'missing' }, this);
   });
 
   /* ------------------------------------------------------------ FUND */
@@ -543,6 +555,340 @@
     else { pdf.removeAttribute('href'); pdf.hidden = true; text('rep-pdf-note', 'The signed copy hasn’t been uploaded yet.'); }
     byId('rep-title').focus({ preventScroll: true });
   }
+
+  /* ============================================================ pop-ups: shared */
+  var lastLookup = { sid: '', ay: '', status: '' };
+  function features() { return (fundData && fundData.features) || {}; }
+  function concernsOn() { return !!features().concerns; }
+  function evalOn() { return !!features().eval; }
+  var opener = null;
+  function openSheet(dlg, from) {
+    opener = from || document.activeElement;
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    document.documentElement.classList.add('modal-open');
+    dlg.scrollTop = 0;
+  }
+  function closeSheet(dlg) { if (dlg.open) dlg.close(); }
+  $$('dialog.sheet').forEach(function (dlg) {
+    dlg.addEventListener('close', function () {
+      document.documentElement.classList.remove('modal-open');
+      if (dlg.id === 'evaldlg') evalClosed();
+      if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });
+    });
+    $$('[data-close]', dlg).forEach(function (b) { b.addEventListener('click', function () { closeSheet(dlg); }); });
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) closeSheet(dlg); });   // tap on the dimmed backdrop
+  });
+  function sending(btn, on, idle, busy) {
+    btn.disabled = on; btn.textContent = '';
+    if (on) { var sp = document.createElement('span'); sp.className = 'spin'; sp.setAttribute('aria-hidden', 'true'); btn.appendChild(sp); }
+    var t = document.createElement('span'); t.textContent = on ? busy : idle; btn.appendChild(t);
+  }
+  function setErr(scope, key, msg) {
+    var el = $('[data-err="' + key + '"]', scope);
+    if (!el) return;
+    if (el.classList.contains('fhelp')) {
+      if (!el.hasAttribute('data-help')) el.setAttribute('data-help', el.textContent);
+      el.textContent = msg || el.getAttribute('data-help'); el.classList.toggle('is-err', !!msg);
+    } else el.textContent = msg || '';
+  }
+  function markInvalid(el, bad) { if (!el) return; if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
+  function applyFeatures() {
+    var on = evalOn() && evalState().s !== 'done';
+    $$('.js-rate-wrap').forEach(function (w) { w.hidden = !on; });
+    $$('[data-concern]').forEach(function (a) { a.setAttribute('href', concernsOn() ? '#/fee' : mailto('AutoTrack: wrong fee record')); });
+    var inv = byId('eval-invite'); if (inv) inv.hidden = !(on && evalState().s !== 'never');
+  }
+
+  /* ============================================================ REPORT A WRONG RECORD */
+  var cdlg = byId('concern'), cform = byId('cform'), cOpened = 0, cFile = null;
+  var ISSUE_LABEL = { paid: 'I paid, but it says not paid', missing: 'My record is missing', wrong: 'Wrong department or payment mode', other: 'Something else' };
+  function currentStartYear() {
+    var m = String(lastLookup.ay || (fundData && fundData.ay) || CFG.ay || '').match(/(\d{4})/);
+    return m ? Number(m[1]) : new Date().getFullYear();
+  }
+  function renderYears(keepChecked) {
+    var box = byId('c-years'), start = currentStartYear();
+    var sid = byId('c-sid').value.trim(), entry = Number((sid.match(/^(\d{4})/) || [])[1]) || start;
+    var from = Math.max(Math.min(entry, start), start - 3), was = {};
+    $$('input', box).forEach(function (i) { was[i.value] = i.checked; });
+    box.textContent = '';
+    for (var y = start; y >= from; y--) {
+      var val = y + '-' + (y + 1), lab = document.createElement('label'), inp = document.createElement('input'), sp = document.createElement('span');
+      lab.className = 'yr'; inp.type = 'checkbox'; inp.name = 'years'; inp.value = val;
+      inp.checked = keepChecked && Object.prototype.hasOwnProperty.call(was, val) ? was[val] : y === start;
+      sp.textContent = 'A.Y. ' + y + '–' + String(y + 1).slice(2);
+      lab.appendChild(inp); lab.appendChild(sp); box.appendChild(lab);
+    }
+    var help = byId('c-years-help');
+    help.setAttribute('data-help', from === start ? 'Only this year: your Student No. shows you enrolled in ' + start + '.' : 'Years since you enrolled (' + Math.max(from, entry) + ').');
+    if (!help.classList.contains('is-err')) help.textContent = help.getAttribute('data-help');
+  }
+  function payboxSync() { var v = (cform.issue && cform.issue.value) || ''; byId('c-pay').hidden = !(v === 'paid' || v === 'missing' || v === 'wrong'); }
+  function openConcern(pre, from) {
+    cancelEvalTimer();
+    cform.reset(); cFile = null; fileUI();
+    $$('[data-err]', cform).forEach(function (e) { setErr(cform, e.getAttribute('data-err'), ''); });
+    $$('[aria-invalid]', cform).forEach(function (e) { markInvalid(e, false); });
+    byId('c-err').hidden = true;
+    byId('c-sid').value = (pre && pre.sid) || lastLookup.sid || '';
+    if (pre && pre.issue) { var r = $('input[name=issue][value="' + pre.issue + '"]', cform); if (r) r.checked = true; }
+    renderYears(false); payboxSync(); byId('c-count').textContent = '0/500';
+    byId('c-date').max = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    cform.hidden = false; byId('c-done').hidden = true;
+    sending(byId('c-send'), false, 'Send to the treasurer');
+    cOpened = Date.now();
+    openSheet(cdlg, from);
+    var first = $('input[name=issue]:checked', cform) || $('input[name=issue]', cform); if (first) first.focus();
+  }
+  $$('[data-concern]').forEach(function (a) { a.addEventListener('click', function (ev) { if (!concernsOn()) return; ev.preventDefault(); openConcern({}, a); }); });
+  byId('c-sid').addEventListener('input', function () {
+    var v = this.value.replace(/[‐-―]/g, '-');
+    if (/^\d{11}$/.test(v)) v = v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6);
+    if (v !== this.value) this.value = v;
+    markInvalid(this, false); setErr(cform, 'sid', ''); renderYears(true);
+  });
+  $$('input[name=issue]', cform).forEach(function (r) { r.addEventListener('change', function () { payboxSync(); markInvalid(byId('c-issue'), false); setErr(cform, 'issue', ''); }); });
+  byId('c-years').addEventListener('change', function () { setErr(cform, 'years', ''); });
+  ['c-name', 'c-email', 'c-date'].forEach(function (id) { byId(id).addEventListener('input', function () { markInvalid(this, false); setErr(cform, { 'c-name': 'name', 'c-email': 'email', 'c-date': 'datePaid' }[id], ''); }); });
+  byId('c-consent').addEventListener('change', function () { markInvalid(byId('c-consent-wrap'), false); setErr(cform, 'consent', ''); });
+  byId('c-details').addEventListener('input', function () { byId('c-count').textContent = this.value.length + '/500'; });
+
+  // Receipt photo: shrunk in the browser to a JPEG of at most 1600 px; PDFs pass through. Max 3 MB.
+  var MAX_FILE = 3 * 1024 * 1024;
+  function fileUI() {
+    byId('c-file-info').hidden = !cFile;
+    byId('c-file-label').textContent = cFile ? 'Change the attachment' : 'Attach receipt photo (optional)';
+    if (cFile) byId('c-file-name').textContent = cFile.name + ' · ' + Math.max(1, Math.round(cFile.size / 1024)) + ' KB';
+  }
+  function readAsDataURL(file) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(file); });
+  }
+  function shrinkImage(dataUrl) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        var q = 0.82, out = c.toDataURL('image/jpeg', q);
+        while (out.length * 0.75 > MAX_FILE && q > 0.4) { q -= 0.12; out = c.toDataURL('image/jpeg', q); }
+        res(out);
+      };
+      img.onerror = function () { rej(new Error('decode')); };
+      img.src = dataUrl;
+    });
+  }
+  byId('c-file').addEventListener('change', function () {
+    var f = this.files && this.files[0], input = this;
+    setErr(cform, 'attachment', '');
+    if (!f) return;
+    var isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    if (isPdf && f.size > MAX_FILE) { setErr(cform, 'attachment', 'That PDF is over 3 MB. Send a photo of the receipt instead.'); input.value = ''; return; }
+    if (!isPdf && f.size > 25 * 1024 * 1024) { setErr(cform, 'attachment', 'That file is too large. Pick a photo under 25 MB.'); input.value = ''; return; }
+    readAsDataURL(f).then(function (url) { return isPdf ? url : shrinkImage(url); }).then(function (url) {
+      var data = String(url).split(',')[1] || '';
+      if (data.length * 0.75 > MAX_FILE) throw new Error('big');
+      cFile = { name: f.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg'), type: isPdf ? 'application/pdf' : 'image/jpeg', data: data, size: Math.round(data.length * 0.75) };
+      fileUI();
+    }).catch(function () {
+      cFile = null; fileUI(); input.value = '';
+      setErr(cform, 'attachment', 'We couldn’t read that file. Use a JPG or PNG photo, or a PDF under 3 MB.');
+    });
+  });
+  byId('c-file-x').addEventListener('click', function () { cFile = null; byId('c-file').value = ''; fileUI(); byId('c-file').focus(); });
+
+  function concernValues() {
+    return {
+      issue: (cform.issue && cform.issue.value) || '',
+      years: $$('#c-years input:checked').map(function (i) { return i.value; }),
+      sid: byId('c-sid').value.replace(/\s+/g, '').toUpperCase(),
+      name: byId('c-name').value.trim(),
+      email: byId('c-email').value.trim(),
+      mode: (cform.mode && cform.mode.value) || '',
+      datePaid: byId('c-pay').hidden ? '' : byId('c-date').value,
+      refNo: byId('c-pay').hidden ? '' : byId('c-ref').value.trim(),
+      details: byId('c-details').value.trim(),
+      consent: byId('c-consent').checked
+    };
+  }
+  var C_MSG = {
+    issue: 'Pick what went wrong.', sid: 'Include the dashes, like 2026-01-12345.', years: 'Pick at least one school year.',
+    name: 'Enter your first and last name.', email: 'Enter an email the treasurer can reply to.', datePaid: 'Pick a date that isn’t in the future.',
+    consent: 'Tick this so the treasurer may use your details.', attachment: 'That file couldn’t be sent. Try a smaller photo, or remove it.', mode: 'Pick Online or Onsite.'
+  };
+  var C_EL = { issue: 'c-issue', sid: 'c-sid', name: 'c-name', email: 'c-email', datePaid: 'c-date', consent: 'c-consent-wrap' };
+  function showConcernErrors(fields) {
+    fields.forEach(function (f) { setErr(cform, f, C_MSG[f] || 'Check this field.'); markInvalid(byId(C_EL[f]), true); });
+    var first = fields.map(function (f) { return byId(C_EL[f]); }).filter(Boolean)[0];
+    if (first) { var focusable = first.matches('input, textarea') ? first : $('input', first); (focusable || first).focus(); }
+    else if (fields.indexOf('years') >= 0) { var y = $('#c-years input'); if (y) y.focus(); }
+  }
+  cform.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = concernValues(), bad = [];
+    byId('c-err').hidden = true;
+    if (!v.issue) bad.push('issue');
+    if (!ID_RE.test(v.sid)) bad.push('sid');
+    if (!v.years.length) bad.push('years');
+    if (v.name.split(/\s+/).filter(function (w) { return /[A-Za-zÀ-ž]/.test(w); }).length < 2) bad.push('name');
+    if (!/^[^\s@<>()",;]+@[^\s@<>()",;]+\.[a-z]{2,}$/i.test(v.email)) bad.push('email');
+    if (v.datePaid && v.datePaid > byId('c-date').max) bad.push('datePaid');
+    if (!v.consent) bad.push('consent');
+    if (bad.length) return showConcernErrors(bad);
+    var body = Object.assign({ website: byId('c-website').value, t: Date.now() - cOpened }, v);
+    if (cFile) body.attachment = { name: cFile.name, type: cFile.type, data: cFile.data };
+    var btn = byId('c-send');
+    sending(btn, true, 'Send to the treasurer', cFile ? 'Sending (with photo)…' : 'Sending…');
+    api('concern', body, cFile ? 60000 : 25000).then(function (r) {
+      if (r && r.ok) {
+        text('c-done-email', v.email); text('c-done-ref', r.ref); text('c-done-issue', ISSUE_LABEL[v.issue]);
+        text('c-done-years', v.years.map(function (y) { return 'A.Y. ' + y.replace(/^(\d{4})-\d{2}(\d{2})$/, '$1–$2'); }).join(', '));
+        cform.hidden = true; byId('c-done').hidden = false; cdlg.scrollTop = 0; byId('c-done-h').focus();
+        return;
+      }
+      if (r && r.error === 'bad_input' && r.fields && r.fields.length) return showConcernErrors(r.fields);
+      var msg = {
+        too_many: 'You’ve sent 3 reports for this Student No. in the last hour. The treasurer has them; wait for their reply.',
+        busy: 'Too many reports are coming in right now. Try again in a few minutes.',
+        not_configured: 'Reports can’t be sent from the site right now.'
+      }[r && r.error] || 'It didn’t go through. Nothing was sent, and what you typed is still here. Try again in a minute.';
+      cErr(msg);
+    }).catch(function () { cErr('It didn’t go through. Check your connection; what you typed is still here.'); })
+      .then(function () { sending(btn, false, 'Send to the treasurer'); });
+  });
+  function cErr(msg) {
+    var box = byId('c-err'); box.textContent = msg + ' ';
+    if (CFG.contactEmail) { var a = document.createElement('a'); a.href = mailto('AutoTrack: wrong fee record'); a.textContent = 'Or email the council at ' + CFG.contactEmail + '.'; box.appendChild(a); }
+    box.hidden = false; box.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ============================================================ EVALUATION */
+  // Placeholder items: keep in step with AT.EVAL_QUESTIONS in Code.gs.
+  var EVAL_QS = [
+    'It was easy to check my fee status.',
+    'The result clearly told me whether I’ve paid.',
+    'The Fund page helped me understand where council money goes.',
+    'The liquidation reports made the council’s spending more transparent.',
+    'I trust the information on AutoTrack.',
+    'Overall, I’m satisfied with AutoTrack.'
+  ];
+  var EVAL_NA = [2, 3], WORDS = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'];
+  var edlg = byId('evaldlg'), eform = byId('eform'), eOpened = 0, eTimer = null, eAuto = false;
+  var EKEY = 'at-eval-v1';
+  function evalState() { try { return JSON.parse(window.localStorage.getItem(EKEY) || '{}') || {}; } catch (e) { return memEval; } }
+  var memEval = {};
+  function saveEval(st) { memEval = st; try { window.localStorage.setItem(EKEY, JSON.stringify(st)); } catch (e) { /* private mode: remember for this visit only */ } }
+  function deviceId() {
+    var id = null;
+    try { id = window.localStorage.getItem('at-dev'); } catch (e) { id = null; }
+    if (!id || !/^[a-z0-9]{8,40}$/.test(id)) {
+      var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a);
+      id = Array.prototype.map.call(a, function (b) { return (b % 36).toString(36); }).join('');
+      try { window.localStorage.setItem('at-dev', id); } catch (e) { /* fine */ }
+    }
+    return id;
+  }
+  function sessionSeen() { try { return window.sessionStorage.getItem('at-eval-auto') === '1'; } catch (e) { return memSession; } }
+  var memSession = false;
+  function markSession() { memSession = true; try { window.sessionStorage.setItem('at-eval-auto', '1'); } catch (e) { /* fine */ } }
+
+  (function buildEvalForm() {
+    var dept = byId('e-dept'), level = byId('e-level');
+    ['ChE', 'CE', 'EE', 'GE', 'ME', 'EM'].forEach(function (d) { dept.appendChild(optBtn('dept', d, d)); });
+    ['1st', '2nd', '3rd', '4th', '5th'].forEach(function (l) { level.appendChild(optBtn('level', l, l)); });
+    var box = byId('e-qs');
+    EVAL_QS.forEach(function (q, i) {
+      var f = clone('tpl-q'), lk = $('.likert', f);
+      f.id = 'e-q' + i;
+      $('.qn', f).textContent = (i + 1) + '.'; $('.qt', f).textContent = q;
+      lk.setAttribute('aria-label', q);
+      [1, 2, 3, 4, 5].forEach(function (n) { var b = optBtn('q' + i, String(n), String(n)); $('input', b).setAttribute('aria-label', n + ', ' + WORDS[n - 1]); lk.appendChild(b); });
+      if (EVAL_NA.indexOf(i) >= 0) { lk.classList.add('has-na'); var na = optBtn('q' + i, 'NA', 'N/A'); na.classList.add('na'); $('input', na).setAttribute('aria-label', 'Not applicable: I didn’t open it'); lk.appendChild(na); }
+      $('.ferr', f).setAttribute('data-err', 'q' + (i + 1));
+      box.appendChild(f);
+    });
+  })();
+  function optBtn(name, value, label) {
+    var l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+    l.className = 'opt-btn'; i.type = 'radio'; i.name = name; i.value = value; s.textContent = label;
+    l.appendChild(i); l.appendChild(s); return l;
+  }
+  function answered() { return EVAL_QS.filter(function (q, i) { return !!$('input[name="q' + i + '"]:checked', eform); }).length; }
+  eform.addEventListener('change', function (ev) {
+    text('e-progress', answered() + ' of ' + EVAL_QS.length + ' answered');
+    var n = ev.target && ev.target.name;
+    if (/^q\d$/.test(n || '')) { var f = byId('e-' + n); markInvalid(f, false); setErr(eform, 'q' + (Number(n.slice(1)) + 1), ''); }
+    if (n === 'dept' || n === 'level') setErr(eform, 'profile', '');
+  });
+
+  function cancelEvalTimer() { if (eTimer) { clearTimeout(eTimer); eTimer = null; } }
+  function canAutoAsk() {
+    var st = evalState();
+    if (!evalOn() || st.s === 'done' || st.s === 'never') return false;
+    if ((st.n || 0) >= 2 || sessionSeen()) return false;     // at most twice per device, once per visit
+    return true;
+  }
+  function afterResult() {
+    applyFeatures();
+    cancelEvalTimer();
+    if (!canAutoAsk()) return;
+    eTimer = setTimeout(function () {
+      eTimer = null;
+      var onResult = parse().name === 'fee' && !byId('fee-result-view').hidden;
+      if (!onResult || cdlg.open || edlg.open || !canAutoAsk()) return;
+      var st = evalState(); st.n = (st.n || 0) + 1; saveEval(st); markSession();
+      openEval(true);
+    }, Number(CFG.evalDelayMs) >= 0 && CFG.evalDelayMs !== undefined ? Number(CFG.evalDelayMs) : 6000);
+  }
+  function openEval(auto, from) {
+    if (!evalOn()) return;
+    cancelEvalTimer();
+    eAuto = !!auto;
+    eform.reset(); eform.hidden = false; byId('e-done').hidden = true; byId('e-err').hidden = true;
+    $$('[data-err]', eform).forEach(function (e) { setErr(eform, e.getAttribute('data-err'), ''); });
+    $$('[aria-invalid]', eform).forEach(function (e) { markInvalid(e, false); });
+    text('e-lead', auto ? 'Before you go: 1 minute, anonymous (no name, no Student No.).' : 'Anonymous: no name, no Student No. Takes about a minute.');
+    text('e-progress', '0 of ' + EVAL_QS.length + ' answered');
+    sending(byId('e-send'), false, 'Send my rating');
+    eOpened = Date.now(); evalOutcome = 'later';
+    openSheet(edlg, from);
+    var first = $('input[name=dept]', eform); if (first) first.focus();
+  }
+  var evalOutcome = 'later';
+  function evalClosed() {
+    var st = evalState();
+    if (evalOutcome === 'done') st.s = 'done';
+    else if (evalOutcome === 'never') st.s = 'never';
+    else if (st.s !== 'done' && st.s !== 'never') st.s = 'later';
+    saveEval(st); applyFeatures();
+  }
+  $$('[data-open-eval]').forEach(function (b) { b.addEventListener('click', function (ev) { ev.preventDefault(); openEval(false, b); }); });
+  byId('invite-x').addEventListener('click', function () { var st = evalState(); if (st.s !== 'done') { st.s = 'later'; saveEval(st); } byId('eval-invite').hidden = true; });
+  byId('e-later').addEventListener('click', function () { evalOutcome = 'later'; closeSheet(edlg); });
+  byId('e-never').addEventListener('click', function () { evalOutcome = 'never'; closeSheet(edlg); });
+  eform.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var dept = $('input[name=dept]:checked', eform), level = $('input[name=level]:checked', eform), bad = [];
+    var answers = EVAL_QS.map(function (q, i) { var c = $('input[name="q' + i + '"]:checked', eform); return c ? (c.value === 'NA' ? 'NA' : Number(c.value)) : null; });
+    if (!dept || !level) bad.push('profile');
+    answers.forEach(function (a, i) { if (a === null) bad.push('q' + (i + 1)); });
+    if (bad.length) {
+      bad.forEach(function (k) { setErr(eform, k, k === 'profile' ? 'Pick your department and year level.' : 'Pick a number from 1 to 5.'); if (k !== 'profile') markInvalid(byId('e-q' + (Number(k.slice(1)) - 1)), true); });
+      var firstBad = bad[0] === 'profile' ? $('input[name=dept]', eform) : $('input', byId('e-q' + (Number(bad[0].slice(1)) - 1)));
+      if (firstBad) firstBad.focus();
+      return;
+    }
+    var btn = byId('e-send');
+    sending(btn, true, 'Send my rating', 'Sending…');
+    api('evaluate', { device: deviceId(), dept: dept.value, level: level.value, answers: answers, improve: byId('e-improve').value.trim(), liked: byId('e-liked').value.trim(), website: byId('e-website').value, t: Date.now() - eOpened })
+      .then(function (r) {
+        if (r && r.ok) { evalOutcome = 'done'; saveEval(Object.assign(evalState(), { s: 'done' })); eform.hidden = true; byId('e-done').hidden = false; edlg.scrollTop = 0; byId('e-done-h').focus(); return; }
+        var msg = { closed: 'The evaluation has closed. Thank you for wanting to help!', too_many: 'We already have your rating from this device. Salamat!', busy: 'Lots of ratings are coming in. Try again in a few minutes.' }[r && r.error] || 'It didn’t go through. Your answers are still here; try again in a minute.';
+        var box = byId('e-err'); box.textContent = msg; box.hidden = false; box.scrollIntoView({ block: 'nearest' });
+        if (r && (r.error === 'closed' || r.error === 'too_many')) { evalOutcome = r.error === 'too_many' ? 'done' : 'never'; if (fundData && fundData.features && r.error === 'closed') fundData.features.eval = false; }
+      }).catch(function () { var box = byId('e-err'); box.textContent = 'It didn’t go through. Check your connection; your answers are still here.'; box.hidden = false; })
+      .then(function () { sending(btn, false, 'Send my rating'); });
+  });
 
   route();
   getFund().catch(function () { /* each view shows its own error */ });
