@@ -84,7 +84,7 @@
   function freshness(d, err) {
     var el = byId('fresh');
     el.classList.remove('is-live', 'is-off');
-    if (d) { el.textContent = 'Updated ' + fmtDate(d.updated); el.classList.add('is-live'); }
+    if (d) { var up = fmtDate(d.updated).split(', '); el.textContent = 'Updated ' + up[0]; if (up[1]) { var y = document.createElement('span'); y.className = 'fresh__y'; y.textContent = ', ' + up[1]; el.appendChild(y); } el.classList.add('is-live'); }
     else { el.textContent = err && err.message === 'not_configured' ? 'Not connected' : 'Offline'; el.classList.add('is-off'); }
   }
 
@@ -466,7 +466,7 @@
   function monthStack(m, items, color) {
     var lab = monthLabel(m.key);
     var g = clone('tpl-month');
-    $('.mn', g).textContent = lab.name; $('.yr', g).textContent = lab.year;
+    $('.mn', g).textContent = lab.name; $('.month__yr', g).textContent = lab.year;
     var total = items.reduce(function (s, x) { return s + (Number(x.cashOut) || 0); }, 0);
     $('.sum', g).textContent = items.length + (items.length === 1 ? ' report · ' : ' reports · ') + peso(total, 'auto') + ' out';
     g.setAttribute('aria-label', lab.name + ' ' + lab.year + ': ' + items.length + (items.length === 1 ? ' report' : ' reports'));

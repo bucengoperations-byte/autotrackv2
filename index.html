@@ -6,11 +6,12 @@
 <title>AutoTrack v2 · BUCENG-CSC</title>
 <meta name="description" content="Check your BUCENG-CSC council fee and see where every peso of the council fund goes.">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1C1B1F">
+<meta name="theme-color" content="#E3E0EA">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/BigShoulders-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/BricolageGrotesque-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/autotrack.css">
 <script src="js/config.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -21,7 +22,7 @@
 
 <div class="app">
   <header class="topbar">
-    <span class="org">BUCENG-CSC · A.Y. <span data-ay></span></span>
+    <span class="org">BUCENG-CSC<span class="org__ay"> · A.Y. <span data-ay></span></span></span>
     <a class="brand" href="#/">AUTOTRACK <b>V2</b></a>
     <nav class="topnav" aria-label="Main">
       <a href="#/" data-route="home">Home</a>
@@ -30,6 +31,7 @@
       <a href="#/receipts" data-route="receipts">Receipts</a>
     </nav>
     <span class="fresh" id="fresh" role="status">Loading…</span>
+    <button class="themebtn" type="button" id="theme" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></svg></button>
   </header>
 
   <main id="main" tabindex="-1">
@@ -457,7 +459,7 @@
 <template id="tpl-dept"><div class="dept"><span class="n"></span><span class="bar" aria-hidden="true"><i></i></span><span class="p"><b></b> <span></span></span></div></template>
 <template id="tpl-update"><li><time></time><span><a></a><span class="b"></span></span></li></template>
 <template id="tpl-month">
-  <section class="month"><div class="month__head"><h2><span class="mn"></span> <small class="yr"></small></h2><span class="sum"></span></div><div class="folders"></div></section>
+  <section class="month"><div class="month__head"><h2><span class="mn"></span> <small class="month__yr"></small></h2><span class="sum"></span></div><div class="folders"></div></section>
 </template>
 <template id="tpl-folder-back"><div class="folder"><button class="folder__tab" type="button" aria-pressed="false"></button></div></template>
 <template id="tpl-folder-front">
